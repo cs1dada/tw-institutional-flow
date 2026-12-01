@@ -210,8 +210,12 @@ def main():
         refresh_stock_info_if_stale(conn)
 
         today = date.today().strftime("%Y%m%d")
-        count = ingest_date(today, conn=conn)
-        print(f"{today} 匯入 {count} 筆")
+        # 盤中或證交所尚未公布時，查詢當日會回傳錯誤頁面，不可中斷後續的補抓與匯出
+        try:
+            count = ingest_date(today, conn=conn)
+            print(f"{today} 匯入 {count} 筆")
+        except Exception:
+            logger.exception("%s 當日資料抓取失敗，留待下次排程補抓", today)
 
         # 主動式 ETF 持股只有當日快照，必須每天抓才能累積出變動
         etf_results = ingest_etf_holdings(conn=conn)
