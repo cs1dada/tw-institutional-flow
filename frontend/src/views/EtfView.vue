@@ -389,6 +389,7 @@ function dateLabel(item: DateItem): string {
                     簡單均價 {{ fixed(costCurrent.equal) }}，加權均價 {{ fixed(costCurrent.weighted) }}，
                     成本區間 {{ costCurrent.band ? `${fixed(costCurrent.band[0])} ~ ${fixed(costCurrent.band[1])}` : "--" }}
                 </p>
+                <!-- 圖表樣式切換與 ETF 選擇放在同一列，省下一列的高度 -->
                 <div class="controls controls-inline">
                     <span class="control-label">圖表樣式</span>
                     <div class="tabs">
@@ -403,27 +404,28 @@ function dateLabel(item: DateItem): string {
                             {{ label }}
                         </button>
                     </div>
-                </div>
-                <div v-if="costBuyers.length" class="controls controls-inline">
-                    <span class="control-label">{{ costChart === "profile" ? "顯示 ETF 成本線" : "強調 ETF" }}</span>
-                    <button
-                        type="button"
-                        class="chip"
-                        :class="{ 'is-active': costHighlight === null }"
-                        @click="costHighlight = null"
-                    >
-                        {{ costChart === "profile" ? "不顯示" : "不強調" }}
-                    </button>
-                    <button
-                        v-for="[code, avg] in costBuyers"
-                        :key="code"
-                        type="button"
-                        class="chip"
-                        :class="{ 'is-active': costHighlight === code }"
-                        @click="costHighlight = code"
-                    >
-                        {{ code }}　均價 {{ fixed(avg) }}
-                    </button>
+                    <template v-if="costBuyers.length">
+                        <span class="control-divider" aria-hidden="true"></span>
+                        <span class="control-label">{{ costChart === "profile" ? "顯示 ETF 成本線" : "強調 ETF" }}</span>
+                        <button
+                            type="button"
+                            class="chip"
+                            :class="{ 'is-active': costHighlight === null }"
+                            @click="costHighlight = null"
+                        >
+                            {{ costChart === "profile" ? "不顯示" : "不強調" }}
+                        </button>
+                        <button
+                            v-for="[code, avg] in costBuyers"
+                            :key="code"
+                            type="button"
+                            class="chip"
+                            :class="{ 'is-active': costHighlight === code }"
+                            @click="costHighlight = code"
+                        >
+                            {{ code }}　均價 {{ fixed(avg) }}
+                        </button>
+                    </template>
                 </div>
                 <EtfCostProfileChart v-if="costChart === 'profile'" :detail="costDetail" :highlight="costHighlight" />
                 <EtfCostChart v-else :detail="costDetail" :highlight="costHighlight" />
@@ -670,6 +672,14 @@ function dateLabel(item: DateItem): string {
 .cost-title {
     color: var(--text-primary);
     font-weight: 400;
+}
+
+/* 圖表樣式與 ETF 選擇之間的分隔線 */
+.control-divider {
+    align-self: stretch;
+    width: 1px;
+    margin: 2px 4px;
+    background: var(--border);
 }
 
 .cost-search {
