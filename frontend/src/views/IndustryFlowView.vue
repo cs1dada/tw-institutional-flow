@@ -622,7 +622,8 @@ function dateLabel(item: DateItem): string {
             />
         </section>
 
-        <section class="panel" data-nav="類股細節">
+        <!-- 類股細節只在下鑽到單一類股時顯示，總覽時不出現 -->
+        <section v-if="drill" class="panel" data-nav="類股細節">
             <div class="panel-head">
                 <h2>{{ selected ? `${selected}　${unitLabel}細節` : `${unitLabel}細節` }}</h2>
                 <p class="panel-note">於上方點選{{ unitLabel }}後顯示近 20 個交易日趨勢與個股明細</p>
