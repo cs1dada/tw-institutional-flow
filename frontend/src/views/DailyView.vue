@@ -195,10 +195,21 @@ const heatRows = computed<HeatRow[]>(() => {
 /** 較舊的資料檔沒有漲跌幅，這時區塊改依淨買賣方向上色，圖例也要跟著換 */
 const heatHasChange = computed(() => heatRows.value.some((row) => row.change_pct !== null))
 
+/** 熱力圖的上色依據，與法人資金流向一樣預設看漲跌幅 */
+type HeatColor = "change" | "flow"
+const HEAT_COLOR_LABELS: Record<HeatColor, string> = {
+    change: "漲跌幅",
+    flow: "買賣方向",
+}
+const heatColor = ref<HeatColor>("change")
+
+/** 實際用漲跌幅上色：使用者選了漲跌幅，且資料檔有漲跌幅 */
+const heatByChange = computed(() => heatColor.value === "change" && heatHasChange.value)
+
 const heatNote = computed(() => {
     const buys = heatRows.value.filter((row) => row.amount > 0).length
     const sells = heatRows.value.length - buys
-    const color = heatHasChange.value ? "顏色為當日漲跌幅，與法人資金流向相同" : "紅色為淨買、綠色為淨賣"
+    const color = heatByChange.value ? "顏色為當日漲跌幅，與法人資金流向相同" : "紅色為淨買、綠色為淨賣"
     return `加碼與減碼排行中的個股，淨買 ${buys} 檔、淨賣 ${sells} 檔。面積依淨買賣金額分級，同級同面積；`
         + `${color}。點選區塊可跳到下方排行看明細`
 })
@@ -327,7 +338,7 @@ onMounted(async () => {
                 <h2>當日淨買賣熱力圖</h2>
                 <div class="treemap-summary">
                     <span class="panel-note">{{ heatNote }}</span>
-                    <span v-if="heatHasChange" class="change-legend" aria-label="漲跌幅色階">
+                    <span v-if="heatByChange" class="change-legend" aria-label="漲跌幅色階">
                         <span class="change-legend-end">跌</span>
                         <span
                             v-for="step in changeSteps"
@@ -343,13 +354,31 @@ onMounted(async () => {
                     </span>
                 </div>
             </div>
+            <div class="controls controls-inline">
+                <span class="control-label">上色依據</span>
+                <div class="tabs" role="tablist">
+                    <button
+                        v-for="(label, key) in HEAT_COLOR_LABELS"
+                        :key="key"
+                        type="button"
+                        class="tab"
+                        :class="{ 'is-active': (key === 'change' ? heatByChange : !heatByChange) }"
+                        :disabled="key === 'change' && !heatHasChange"
+                        :title="key === 'change' && !heatHasChange ? '這一天的資料沒有漲跌幅' : undefined"
+                        role="tab"
+                        @click="heatColor = key as HeatColor"
+                    >
+                        {{ label }}
+                    </button>
+                </div>
+            </div>
             <FlowTreemap
                 :rows="heatRows"
                 :name-of="heatName"
                 :lines-of="heatLines"
                 :tooltip="heatTooltip"
                 :digits="1"
-                color-by="change"
+                :color-by="heatByChange ? 'change' : 'flow'"
                 area-by="tier"
                 @select="selectHeat"
             />
@@ -512,6 +541,12 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+/* 資料沒有漲跌幅時，漲跌幅按鈕停用 */
+.tab:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
 .daily-notice {
     margin-bottom: 16px;
 }
