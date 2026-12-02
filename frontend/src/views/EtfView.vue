@@ -145,6 +145,27 @@ const costBuyers = computed(() => {
     return Object.entries(avg).sort((a, b) => a[1] - b[1])
 })
 
+/*
+ * 常用的 ETF 直接列成按鈕，其餘收進下拉選單，避免二十幾個按鈕佔掉好幾列。
+ * 按鈕依這裡的順序排列，該個股沒有買進紀錄的 ETF 不顯示
+ */
+const FEATURED_ETFS = ["00981A", "00991A", "00992A", "00985A", "00406A"]
+
+const costFeatured = computed(() => {
+    const avg = costDetail.value?.consensus?.buyer_avg ?? {}
+    return FEATURED_ETFS.filter((code) => code in avg).map((code) => [code, avg[code]] as const)
+})
+
+const costOthers = computed(() => costBuyers.value.filter(([code]) => !FEATURED_ETFS.includes(code)))
+
+/** 下拉選單的值：目前選的是收在選單裡的 ETF 才顯示，否則停在提示選項 */
+const costOtherValue = computed({
+    get: () => (costHighlight.value && !FEATURED_ETFS.includes(costHighlight.value) ? costHighlight.value : ""),
+    set: (code: string) => {
+        costHighlight.value = code || null
+    },
+})
+
 async function selectCost(code: string) {
     costCode.value = code
     costHighlight.value = null
@@ -240,6 +261,11 @@ function changeOptionLabel(code: string, name: string | null): string {
 /* ===== 持股明細 ===== */
 
 const etfs = computed(() => etf.value?.etfs ?? [])
+
+/** ETF 代號對應的名稱，給持倉成本的下拉選單用 */
+function etfName(code: string): string {
+    return etfs.value.find((e) => e.etf_code === code)?.etf_name ?? ""
+}
 
 const currentEtf = computed(() => etfs.value.find((e) => e.etf_code === etfCode.value) ?? null)
 
@@ -416,7 +442,7 @@ function dateLabel(item: DateItem): string {
                             {{ costChart === "profile" ? "不顯示" : "不強調" }}
                         </button>
                         <button
-                            v-for="[code, avg] in costBuyers"
+                            v-for="[code, avg] in costFeatured"
                             :key="code"
                             type="button"
                             class="chip"
@@ -425,6 +451,17 @@ function dateLabel(item: DateItem): string {
                         >
                             {{ code }}　均價 {{ fixed(avg) }}
                         </button>
+                        <select
+                            v-if="costOthers.length"
+                            v-model="costOtherValue"
+                            class="cost-other"
+                            :class="{ 'is-active': costOtherValue !== '' }"
+                        >
+                            <option value="">其他 {{ costOthers.length }} 檔 ETF</option>
+                            <option v-for="[code, avg] in costOthers" :key="code" :value="code">
+                                {{ code }} {{ etfName(code) }}　均價 {{ fixed(avg) }}
+                            </option>
+                        </select>
                     </template>
                 </div>
                 <EtfCostProfileChart v-if="costChart === 'profile'" :detail="costDetail" :highlight="costHighlight" />
@@ -672,6 +709,13 @@ function dateLabel(item: DateItem): string {
 .cost-title {
     color: var(--text-primary);
     font-weight: 400;
+}
+
+/* 收在下拉選單裡的 ETF 被選取時，外框加深，與按鈕的選取狀態一致 */
+.cost-other.is-active {
+    border-color: var(--text-primary);
+    color: var(--text-primary);
+    font-weight: 600;
 }
 
 /* 圖表樣式與 ETF 選擇之間的分隔線 */
