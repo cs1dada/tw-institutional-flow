@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * ETF 日報共用的個股表格：買賣家數、金額與出手的 ETF。
+ * ETF 日報共用的個股表格：買賣家數、金額與有進出的 ETF。
  *
- * 各指標只差在排序與額外的一欄 (例如共識升溫的家數變化)，
+ * 各指標只差在排序與額外的一欄 (例如加碼家數的變化)，
  * 額外欄位由 extra 插槽提供。
  */
 import type { EtfReportStockRow } from "@/types"

@@ -4,13 +4,14 @@
  *
  * 兩件不同的事放在同一頁：ETF 自己被法人買賣的情形 (來自當日資料)，
  * 以及這些 ETF 持有哪些股票 (來自各投信的持股快照)。
- * 經理人成本區塊由持股快照推估各 ETF 的買進價位，方法見 notes/ETF_STRATEGY.md。
+ * 持倉成本區塊由持股快照推估各 ETF 的買進價位，方法見 notes/ETF_METHOD.md。
  */
 import { computed, onMounted, ref, watch } from "vue"
 
 import { loadDay, loadEtf, loadEtfCost, loadEtfCostDetail, loadMeta } from "@/api/dataSource"
 import BarChart from "@/components/BarChart.vue"
 import EtfCostChart from "@/components/EtfCostChart.vue"
+import EtfCostProfileChart from "@/components/EtfCostProfileChart.vue"
 import type {
     DateItem,
     DayData,
@@ -27,7 +28,7 @@ import { YI, formatDate, toYi } from "@/utils/format"
 import { colors } from "@/utils/theme"
 
 const TOP_CHART_ROWS = 15
-// 經理人成本表格的列數上限，搜尋時不受限
+// 持倉成本表格的列數上限，搜尋時不受限
 const COST_TABLE_ROWS = 60
 
 const CHANGE_LABELS: Record<string, string> = {
@@ -56,7 +57,7 @@ const headline = computed(() => {
     return formatDate(day.value.date)
 })
 
-/* ===== 經理人成本 ===== */
+/* ===== 持倉成本 ===== */
 
 const cost = ref<EtfCostSummary | null>(null)
 const costCode = ref<string | null>(null)
@@ -64,6 +65,36 @@ const costDetail = ref<EtfCostDetail | null>(null)
 const costHighlight = ref<string | null>(null)
 const costQuery = ref("")
 const costError = ref<string | null>(null)
+
+/*
+ * 成本圖有兩種樣式：profile 為損益色帶加買進金額分布，overlay 為各 ETF 成本線加買進紀錄的疊圖。
+ * 使用者的選擇記在瀏覽器裡，無痕模式等無法存取時就用預設值
+ */
+type CostChartKind = "profile" | "overlay"
+const COST_CHART_LABELS: Record<CostChartKind, string> = {
+    profile: "損益與分布",
+    overlay: "成本疊圖",
+}
+const COST_CHART_KEY = "etf-cost-chart"
+
+function readCostChart(): CostChartKind {
+    try {
+        return localStorage.getItem(COST_CHART_KEY) === "overlay" ? "overlay" : "profile"
+    } catch {
+        return "profile"
+    }
+}
+
+const costChart = ref<CostChartKind>(readCostChart())
+
+function setCostChart(kind: CostChartKind) {
+    costChart.value = kind
+    try {
+        localStorage.setItem(COST_CHART_KEY, kind)
+    } catch {
+        // 無法寫入時只影響下次開啟的預設值
+    }
+}
 
 const costLatest = computed(() => cost.value?.daily.at(-1) ?? null)
 
@@ -87,7 +118,7 @@ const costRows = computed<EtfCostItem[]>(() => {
 
 const costCurrent = computed(() => cost.value?.items.find((row) => row.code === costCode.value) ?? null)
 
-/** 收盤價相對資金加權共識價的距離 (%) */
+/** 收盤價相對加權均價的距離 (%) */
 function premium(row: EtfCostItem): number | null {
     if (row.close === null || !row.weighted) {
         return null
@@ -275,7 +306,7 @@ watch(selectedDate, (date) => {
 })
 
 onMounted(async () => {
-    // 經理人成本與交易日選單無關，獨立載入
+    // 持倉成本與交易日選單無關，獨立載入
     loadCost()
     try {
         const meta = await loadMeta()
@@ -324,9 +355,9 @@ function dateLabel(item: DateItem): string {
             </label>
         </div>
 
-        <section class="panel" data-nav="經理人成本">
+        <section class="panel" data-nav="持倉成本">
             <div class="panel-head">
-                <h2>經理人的成本在哪裡</h2>
+                <h2>持倉成本分布</h2>
                 <p class="panel-note">{{ costNote }}</p>
             </div>
 
@@ -353,20 +384,35 @@ function dateLabel(item: DateItem): string {
             <template v-if="costDetail && costCurrent">
                 <p class="table-title cost-title">
                     {{ costCurrent.code }} {{ costCurrent.name ?? "" }}　收盤 {{ fixed(costCurrent.close) }}
-                    　{{ costCurrent.buyers }} 家出手、{{ costCurrent.buy_count }} 筆買進、
+                    　{{ costCurrent.buyers }} 家買進、{{ costCurrent.buy_count }} 筆買進、
                     合計 {{ lots(costCurrent.buy_shares) }} 張；
-                    等權共識 {{ fixed(costCurrent.equal) }}，資金加權 {{ fixed(costCurrent.weighted) }}，
-                    價帶 {{ costCurrent.band ? `${fixed(costCurrent.band[0])} ~ ${fixed(costCurrent.band[1])}` : "--" }}
+                    簡單均價 {{ fixed(costCurrent.equal) }}，加權均價 {{ fixed(costCurrent.weighted) }}，
+                    成本區間 {{ costCurrent.band ? `${fixed(costCurrent.band[0])} ~ ${fixed(costCurrent.band[1])}` : "--" }}
                 </p>
+                <div class="controls controls-inline">
+                    <span class="control-label">圖表樣式</span>
+                    <div class="tabs">
+                        <button
+                            v-for="(label, key) in COST_CHART_LABELS"
+                            :key="key"
+                            type="button"
+                            class="tab"
+                            :class="{ 'is-active': costChart === key }"
+                            @click="setCostChart(key)"
+                        >
+                            {{ label }}
+                        </button>
+                    </div>
+                </div>
                 <div v-if="costBuyers.length" class="controls controls-inline">
-                    <span class="control-label">強調 ETF</span>
+                    <span class="control-label">{{ costChart === "profile" ? "顯示 ETF 成本線" : "強調 ETF" }}</span>
                     <button
                         type="button"
                         class="chip"
                         :class="{ 'is-active': costHighlight === null }"
                         @click="costHighlight = null"
                     >
-                        不強調
+                        {{ costChart === "profile" ? "不顯示" : "不強調" }}
                     </button>
                     <button
                         v-for="[code, avg] in costBuyers"
@@ -379,9 +425,15 @@ function dateLabel(item: DateItem): string {
                         {{ code }}　均價 {{ fixed(avg) }}
                     </button>
                 </div>
-                <EtfCostChart :detail="costDetail" :highlight="costHighlight" />
+                <EtfCostProfileChart v-if="costChart === 'profile'" :detail="costDetail" :highlight="costHighlight" />
+                <EtfCostChart v-else :detail="costDetail" :highlight="costHighlight" />
                 <p class="panel-note">
-                    灰色細線為各 ETF 的持倉成本，點選上方 ETF 可單獨上色；橘色底色為共識價帶 (各家買進均價的 25% 到 75% 分位)。
+                    <template v-if="costChart === 'profile'">
+                        紅色色帶代表股價高於合計持倉均價 (帳上獲利)，綠色代表低於成本。右側為觀察期間的買進金額依價位分組，橘色為成本區間 (各家買進均價的 25% 到 75% 分位)；點選上方 ETF 可加上該檔的成本線。
+                    </template>
+                    <template v-else>
+                        灰色細線為各 ETF 的持倉成本，點選上方 ETF 可單獨上色；圓點為買進紀錄，大小代表金額；橘色底色為成本區間 (各家買進均價的 25% 到 75% 分位)。
+                    </template>
                     <template v-if="costDetail.events.length">
                         垂直虛線標示偵測到的分割或股票股利，之前的股價與成本已依倍率還原。
                     </template>
@@ -400,10 +452,10 @@ function dateLabel(item: DateItem): string {
                     <thead>
                         <tr>
                             <th>代號</th><th>名稱</th>
-                            <th class="num">收盤</th><th class="num">等權共識</th>
-                            <th class="num">資金加權</th><th class="num">價帶</th>
-                            <th class="num">距加權共識</th><th class="num">持倉成本</th>
-                            <th class="num">出手 / 持有</th><th class="num">買進張數</th>
+                            <th class="num">收盤</th><th class="num">簡單均價</th>
+                            <th class="num">加權均價</th><th class="num">成本區間</th>
+                            <th class="num">距加權均價</th><th class="num">持倉成本</th>
+                            <th class="num">買進 / 持有</th><th class="num">買進張數</th>
                             <th class="num">買進（億）</th><th class="num">賣出（億）</th>
                         </tr>
                     </thead>

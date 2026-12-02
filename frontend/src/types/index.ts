@@ -588,7 +588,7 @@ export interface StockHistory {
 /** 個股走勢圖的週期。intraday 為當日分時，其餘沿用指數頁的 Period */
 export type SinoPeriod = "intraday" | Period
 
-/* ===== 經理人成本 ===== */
+/* ===== 持倉成本 ===== */
 
 export interface EtfCostItem {
     code: string
@@ -605,11 +605,11 @@ export interface EtfCostItem {
     sell_amt: number
     /** 全體庫存的加權持倉成本 */
     cost: number | null
-    /** 等權共識價 */
+    /** 簡單均價 */
     equal: number | null
-    /** 資金加權共識價 */
+    /** 加權均價 */
     weighted: number | null
-    /** 共識價帶：各家買進均價的 25% 到 75% 分位 */
+    /** 成本區間：各家買進均價的 25% 到 75% 分位 */
     band: [number, number] | null
 }
 
@@ -643,7 +643,7 @@ export interface EtfCostDetail {
     } | null
 }
 
-/** ETF 每日榜單：單一 ETF 對某檔股票的當日變動 */
+/** ETF 當日進出：單一 ETF 對某檔股票的當日變動 */
 export interface EtfDailyTrade {
     etf_code: string
     /** 股數變化，正為買進 */
@@ -653,14 +653,14 @@ export interface EtfDailyTrade {
     type: "new" | "add" | "reduce" | "removed"
 }
 
-/** 被買最兇 / 被賣最重的一列 */
+/** 加碼排行 / 減碼排行的一列 */
 export interface EtfDailySideRow {
     code: string
     name: string | null
     industry: string | null
     close: number | null
     vwap: number | null
-    /** 出手的 ETF 檔數 */
+    /** 有進出的 ETF 檔數 */
     etf_count: number
     /** 其中新進 (或出清) 的檔數 */
     new_count: number
@@ -675,7 +675,7 @@ export interface EtfDailySideRow {
     etfs: EtfDailyTrade[]
 }
 
-/** 最擁擠的一列 */
+/** 持有最集中的一列 */
 export interface EtfDailyCrowdedRow {
     code: string
     name: string | null
@@ -727,7 +727,7 @@ export interface EtfReportStockRow {
     net_amt: number
     buy_etfs: string[]
     sell_etfs: string[]
-    /** 共識升溫或退潮：前一個揭露日的加碼家數與差異 */
+    /** 加碼家數變化：前一個揭露日的加碼家數與差異 */
     prev_buy_count?: number
     diff?: number
     /** 訊號分級 */
@@ -807,7 +807,7 @@ export interface EtfReportData {
     grades: Record<EtfReportGrade, string>
     etfs: EtfReportEtf[]
     modes: { adjusted: EtfReportMode; raw: EtfReportMode }
-    /** 深度解讀的 Markdown 原文 */
+    /** 盤後解讀的 Markdown 原文 */
     note: string | null
 }
 

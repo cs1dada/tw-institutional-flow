@@ -89,7 +89,7 @@ GitHub Pages 自動部署
 | 是否需要匯出 | 不需要 | 需要 `export_static.py` |
 | 資料範圍 | 取決於本機回補了多少 | 取決於 Actions 回補了多少，每日類股只匯出最近 300 個交易日 |
 
-兩份資料庫涵蓋的期間不同，因此同一個功能 (例如經理人成本) 在本機與線上可能算出不同的期間與數字。
+兩份資料庫涵蓋的期間不同，因此同一個功能 (例如持倉成本) 在本機與線上可能算出不同的期間與數字。
 
 ---
 
@@ -115,7 +115,7 @@ app/services/dataset.py 的 build_day / build_meta / build_history / build_etf /
 ```
 
 後端端點與匯出腳本呼叫**同一個函式**產生資料，格式不可能不一致。
-經理人成本的計算也只有一份 (`app/services/etf_cost.py`)：本機端點呼叫
+持倉成本的計算也只有一份 (`app/services/etf_cost.py`)：本機端點呼叫
 `build_summary` / `build_detail`，匯出時呼叫 `compute`，兩者底層相同。
 
 前端在 `frontend/src/api/dataSource.ts` 依模式切換讀取的網址：
@@ -127,7 +127,7 @@ app/services/dataset.py 的 build_day / build_meta / build_history / build_etf /
 | 類股趨勢 | `/api/history` | `data/history.json` |
 | ETF 持股 | `/api/etf-data` | `data/etf.json` |
 | 大盤指數 | `/api/index-data` | `data/index.json` |
-| 經理人成本 | `/api/etf-cost` | `data/etf_cost.json` |
+| 持倉成本 | `/api/etf-cost` | `data/etf_cost.json` |
 | 個股成本疊圖 | `/api/etf-cost/{code}` | `data/etf_cost/{code}.json` |
 
 可以把線上版想成「事先把本機 API 會回傳的內容全部存成檔案」：
@@ -150,7 +150,7 @@ app/services/dataset.py 的 build_day / build_meta / build_history / build_etf /
 |------|------|------|
 | 資料時效 | 即時查詢，抓完重新整理就看得到 | 等 Actions 匯出後才更新 |
 | 可選的日期 | 日期選單列出最近 120 個交易日 (`list_dates` 的預設值)，資料庫有的日期都能查 | 只有匯出的 300 個交易日 (匯出時以匯出天數放寬 `build_meta` 的上限) |
-| 經理人成本 | 每次請求都重新計算，查單一個股的疊圖也會整批重算，較慢 | 匯出時一次算完，存成個股各一檔 |
+| 持倉成本 | 每次請求都重新計算，查單一個股的疊圖也會整批重算，較慢 | 匯出時一次算完，存成個股各一檔 |
 | 只有本機才有的端點 | `/api/intraday`、`/api/quote/*`、`/api/sino/*`、`/api/history/{code}` (個股 K 線) | 無，這些需要即時連外或 API 金鑰 |
 
 `app/api/routes.py` 另外還留有 `/api/dates`、`/api/industries/*`、`/api/stocks/ranking`、
@@ -227,7 +227,7 @@ app/services/dataset.py 的 build_day / build_meta / build_history / build_etf /
 | 切換交易日 | 是，下載該日的 day/*.json |
 | 類股趨勢圖 | 否，history.json 含 60 天，前端只畫最近 20 天 |
 | 切到主動式 ETF 頁 | 是，首次下載 etf.json 與 etf_cost.json (meta 與當日檔已在記憶體則沿用) |
-| 在經理人成本表點選個股 | 是，首次下載該股的 etf_cost/{代號}.json |
+| 在持倉成本表點選個股 | 是，首次下載該股的 etf_cost/{代號}.json |
 | 切到大盤指數頁 | 是，首次下載 index.json |
 
 前端 PWA 的 Service Worker 另有快取規則 (`frontend/vite.config.ts`)：
@@ -260,7 +260,7 @@ app/
     aggregate.py             類股聚合邏輯
     dataset.py               組出前端所需資料，本機端點與匯出共用
     etf_ingest.py            ETF 持股寫入
-    etf_cost.py              經理人成本推估
+    etf_cost.py              持倉成本推估
     index_ingest.py          大盤指數寫入
     history.py               個股與期貨日線查詢
     intraday.py              盤中類股聚合與記憶體快取
@@ -288,7 +288,7 @@ frontend/                    前端 (Vue 3 + TypeScript + Vite)
   src/router.ts              history 路由，靠 404.html 讓 GitHub Pages 直接開深層網址
   src/views/                 六個功能頁
     IndustryFlowView.vue     類股資金流向 (/)
-    EtfView.vue              主動式 ETF 與經理人成本 (/etf)
+    EtfView.vue              主動式 ETF 與持倉成本 (/etf)
     IndexChartView.vue       大盤指數 K 線 (/index)
     IntradayView.vue         盤中觀察 (/intraday，僅本機且需開啟)
     QuoteView.vue            富果報價 (/quote，僅本機且需金鑰)
@@ -311,7 +311,7 @@ docs/                        GitHub Pages 的根目錄
     day/20260910.json        每個交易日一檔 (約 190 至 230 KB)
     history.json             各類股近 60 日趨勢 (約 260 KB)
     etf.json                 ETF 持股、合計持股與持股變動 (約 160 KB)
-    etf_cost.json            經理人成本：各股共識價與每日買賣摘要 (約 50 KB)
+    etf_cost.json            持倉成本：各股均價與每日買賣摘要 (約 50 KB)
     etf_cost/2330.json       個股的成本疊圖資料，每檔約 1 至 3 KB，每次匯出整批重建
     index.json               加權指數日線，約十年 (約 150 KB)
 ```
@@ -523,7 +523,7 @@ MIS 原本是給看盤頁查少數幾檔用的，連續密集掃描會被封鎖�
 | 兩種模式的畫面與互動是否一致 | **已驗證**：以 http.server 模擬 GitHub Pages 實測，畫面相同，切換日期與法人別、下鑽、ETF 頁皆正常 |
 | 證交所是否擋境外 IP | **已驗證不擋** (自境外呼叫 T86 回傳 stat=OK) |
 | 各投信 API 是否擋境外 | **已驗證不擋**：Actions 在境外執行，每日排程能正常抓到各投信的持股 |
-| GitHub 快取遺失 | 會重建並回補 100 個日曆日，並以 `--force` 匯出，網站可直接恢復更新，但可選日期暫時只剩約 68 個交易日。更早的三大法人與所有 ETF 歷史持股需手動執行 `backfill.yml` 補回，否則經理人成本的期間也會縮短 |
+| GitHub 快取遺失 | 會重建並回補 100 個日曆日，並以 `--force` 匯出，網站可直接恢復更新，但可選日期暫時只剩約 68 個交易日。更早的三大法人與所有 ETF 歷史持股需手動執行 `backfill.yml` 補回，否則持倉成本的期間也會縮短 |
 | 排程延遲 | GitHub 的排程可能延後數小時；`daily_job.py` 會補抓近 7 天不齊全的工作日，隔天仍會補上 |
 | repo 體積成長 | 舊的 day/*.json 不會刪除，每個交易日約增加 200 KB；history、etf、index、etf_cost 每天整檔重寫，git 歷史持續變大。目前 `docs/data` 約 13 MB |
 | 資料庫不納入版本控制 | `data/stock.db` 在 .gitignore 中，不會被推上 GitHub |

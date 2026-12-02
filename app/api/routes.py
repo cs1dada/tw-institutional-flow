@@ -490,7 +490,7 @@ def api_etf_data():
 
 @router.get("/etf-cost")
 def api_etf_cost():
-    """主動式 ETF 經理人成本：各股的共識價與當日買賣摘要。"""
+    """主動式 ETF 持倉成本：各股的均價與當日買賣摘要。"""
     conn = connect()
     try:
         payload = etf_cost.build_summary(conn)
@@ -503,7 +503,7 @@ def api_etf_cost():
 
 @router.get("/etf-daily")
 def api_etf_daily_dates():
-    """主動式 ETF 每日榜單可查詢的日期與各日已公布的檔數。"""
+    """主動式 ETF 當日進出可查詢的日期與各日已公布的檔數。"""
     conn = connect()
     try:
         return etf_daily.build_dates(conn)
@@ -513,7 +513,7 @@ def api_etf_daily_dates():
 
 @router.get("/etf-daily/{date}")
 def api_etf_daily(date: str):
-    """單日的被買最兇、被賣最重、最擁擠三張榜單。"""
+    """單日的加碼排行、減碼排行、持有最集中三張榜單。"""
     conn = connect()
     try:
         payload = etf_daily.build_day(conn, date)
@@ -618,7 +618,7 @@ def api_themes_snapshot(date: str):
 
 @router.get("/etf-report")
 def api_etf_report_dates():
-    """ETF 日報可查詢的日期、各日已公布的檔數與是否有深度解讀。"""
+    """ETF 日報可查詢的日期、各日已公布的檔數與是否有盤後解讀。"""
     conn = connect()
     try:
         return etf_report.build_dates(conn)
@@ -628,7 +628,7 @@ def api_etf_report_dates():
 
 @router.get("/etf-report/{date}")
 def api_etf_report(date: str):
-    """單日的 ETF 日報：統計區 7 個指標 (校正前後各一組) 與深度解讀。"""
+    """單日的 ETF 日報：統計區 7 個指標 (校正前後各一組) 與盤後解讀。"""
     conn = connect()
     try:
         payload = etf_report.build_day(conn, date)
@@ -654,7 +654,7 @@ def api_etf_trend():
 
 @router.get("/etf-cost/{code}")
 def api_etf_cost_detail(code: str):
-    """單一個股的三層疊圖資料：收盤價、各 ETF 成本線、買賣點與共識價。"""
+    """單一個股的三層疊圖資料：收盤價、各 ETF 成本線、買賣點與均價。"""
     conn = connect()
     try:
         payload = etf_cost.build_detail(conn, code)

@@ -31,7 +31,7 @@ import { CanvasRenderer } from "echarts/renderers"
 
 use([
     CanvasRenderer,
-    // 圖表類型：K 線、均線、長條、類股資金分布、經理人買點
+    // 圖表類型：K 線、均線、長條、類股資金分布、ETF 買進紀錄
     CandlestickChart,
     LineChart,
     BarChart,
@@ -46,7 +46,7 @@ use([
     LegendComponent,
     DataZoomComponent,
     AxisPointerComponent,
-    // 共識價帶與參考線
+    // 成本區間與參考線
     MarkAreaComponent,
     MarkLineComponent,
     // 題材趨勢線的峰值標記

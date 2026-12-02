@@ -303,7 +303,7 @@ export async function loadEtfDailyDates(): Promise<EtfDailyDates> {
     return data
 }
 
-/** ETF 每日榜單，切換日期時才下載 */
+/** ETF 當日進出，切換日期時才下載 */
 export async function loadEtfDaily(date: string): Promise<EtfDailyData> {
     const cached = cache.etfDaily.get(date)
     if (cached) {

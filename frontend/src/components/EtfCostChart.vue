@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * 經理人成本三層疊圖。
+ * 持倉成本三層疊圖。
  *
  * 第一層：收盤價
  * 第二層：各 ETF 的持倉成本線 (灰色細線) 與全體加權成本 (虛線)
- * 第三層：觀察期間的買點 (圓點大小代表金額) 與共識價帶
+ * 第三層：觀察期間的買進紀錄 (圓點大小代表金額) 與成本區間
  *
  * ETF 多達十餘檔，超過可辨識的分類色數量，因此成本線一律用灰色，
  * 只有使用者指定的那一檔上色，其餘靠 tooltip 辨識。
@@ -22,7 +22,7 @@ const props = defineProps<{
     highlight: string | null
 }>()
 
-const BUY_SERIES = "買點"
+const BUY_SERIES = "買進紀錄"
 
 function price(value: number | null | undefined): string {
     return value === null || value === undefined ? "--" : value.toLocaleString(undefined, { maximumFractionDigits: 2 })
@@ -78,12 +78,12 @@ const option = computed(() => {
             {
                 yAxis: consensus.equal,
                 lineStyle: { color: c.trust, type: "solid", width: 1 },
-                label: { formatter: `等權 ${price(consensus.equal)}`, color: c.secondary, position: "insideEndTop" },
+                label: { formatter: `簡單均價 ${price(consensus.equal)}`, color: c.secondary, position: "insideEndTop" },
             },
             {
                 yAxis: consensus.weighted,
                 lineStyle: { color: c.trust, type: "dotted", width: 1 },
-                label: { formatter: `資金加權 ${price(consensus.weighted)}`, color: c.secondary, position: "insideEndBottom" },
+                label: { formatter: `加權均價 ${price(consensus.weighted)}`, color: c.secondary, position: "insideEndBottom" },
             },
         )
     }
@@ -109,7 +109,7 @@ const option = computed(() => {
     return {
         grid: { left: 64, right: 24, top: 44, bottom: 34 },
         legend: {
-            data: ["收盤價", "全體持倉成本", BUY_SERIES],
+            data: ["收盤價", "合計持倉均價", BUY_SERIES],
             top: 0,
             icon: "roundRect",
             itemWidth: 10,
@@ -126,7 +126,7 @@ const option = computed(() => {
                 const date = d.dates[i]
                 const rows = [`<strong>${d.code} ${d.name ?? ""}　${formatDate(date)}</strong>`]
                 rows.push(`收盤價　${price(d.close[i])}`)
-                rows.push(`全體持倉成本　${price(d.overall_cost[i])}`)
+                rows.push(`合計持倉均價　${price(d.overall_cost[i])}`)
                 if (props.highlight && d.cost_lines[props.highlight]) {
                     rows.push(`${props.highlight} 成本　${price(d.cost_lines[props.highlight][i])}`)
                 }
@@ -163,7 +163,7 @@ const option = computed(() => {
         series: [
             ...costSeries,
             {
-                name: "全體持倉成本",
+                name: "合計持倉均價",
                 type: "line",
                 data: d.overall_cost,
                 symbol: "none",

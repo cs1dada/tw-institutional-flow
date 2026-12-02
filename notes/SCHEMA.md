@@ -322,7 +322,7 @@ FROM daily_price WHERE open IS NOT NULL;
 | `day/{日期}.json` | 類股資金流向頁 (主畫面) | `industry_daily`、`inst_trade`、`stock_info`、`etf_holding`、`daily_price` | `dataset.build_day` |
 | `history.json` | 類股趨勢圖 | `industry_daily` | `dataset.build_history` |
 | `etf.json` | 主動式 ETF 頁的持股 | `etf_snapshot`、`etf_holding`、`daily_price`、`stock_info` | `dataset.build_etf` |
-| `etf_cost.json` | 經理人成本表 | `etf_holding`、`daily_price`、`stock_info` | `etf_cost.compute` |
+| `etf_cost.json` | 持倉成本表 | `etf_holding`、`daily_price`、`stock_info` | `etf_cost.compute` |
 | `etf_cost/{代號}.json` | 點選個股後的成本疊圖 | 同上 | `etf_cost.compute` |
 | `index.json` | 大盤指數 K 線頁 | `index_daily` | `dataset.build_index` |
 | `holders.json` | 籌碼分布頁的週次選單 | `holder_dist` | `holders.build_index` |
@@ -422,7 +422,7 @@ inst_trade + stock_info ──依產業別加總──→ industry_daily (app/se
 | `changes` | 同 day 檔的 `etf_changes` | 各 ETF 最新一次的持股變動 |
 | `dates` | `etf_snapshot.date` | 各 ETF 的最新快照日 |
 
-### etf_cost.json 與 etf_cost/{代號}.json：經理人成本
+### etf_cost.json 與 etf_cost/{代號}.json：持倉成本
 
 這兩個檔案**不是直接讀出的欄位**，而是由 `etf_holding` (每日持股) 與 `daily_price` (行情)
 推算而來，只計算以台股為主的 ETF。
@@ -439,7 +439,7 @@ inst_trade + stock_info ──依產業別加總──→ industry_daily (app/se
 | `date`、`start`、`days` | 觀察期間 |
 | `etfs` | 參與計算的 ETF |
 | `daily` | 每日全體 ETF 的買進、賣出金額合計 |
-| `items` | 每檔個股一筆：持有家數 `holders`、買進家數 `buyers`、買賣金額、目前成本 `cost`、等權共識價 `equal`、資金加權共識價 `weighted`、共識價帶 `band`；名稱與產業別取自 `stock_info` |
+| `items` | 每檔個股一筆：持有家數 `holders`、買進家數 `buyers`、買賣金額、目前成本 `cost`、簡單均價 `equal`、加權均價 `weighted`、成本區間 `band`；名稱與產業別取自 `stock_info` |
 
 **`etf_cost/{代號}.json`**：個股疊圖，點選個股時才下載
 
@@ -450,7 +450,7 @@ inst_trade + stock_info ──依產業別加總──→ industry_daily (app/se
 | `overall_cost` | 全體 ETF 合計的成本 |
 | `trades` | 每筆買賣：日期、ETF、股數、推估價格 (欄位順序寫在 `trade_fields`) |
 | `events` | 偵測到的分割、減資等公司行動 |
-| `consensus` | 各家買進均價與共識價 |
+| `consensus` | 各家買進均價與均價 |
 
 ### index.json：大盤指數
 

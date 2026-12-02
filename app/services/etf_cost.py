@@ -1,12 +1,12 @@
-"""主動式 ETF 經理人的持倉成本與共識價。
+"""主動式 ETF 經理人的持倉成本與均價。
 
-方法整理自 notes/ETF_STRATEGY.md 第一節：
+方法整理自 notes/ETF_METHOD.md 第一節：
 
 - 每日買賣：同一檔 ETF 相鄰兩個揭露日的股數差，以當日 VWAP (成交金額 ÷ 成交股數) 推估成交價
 - 買進均價：觀察期間內每檔 ETF 對同一檔股票的買進金額 ÷ 買進股數
-- 等權共識價：各 ETF 買進均價的平均，每家一票
-- 資金加權共識價：各 ETF 買進均價以買進金額加權
-- 共識價帶：各家買進均價的 25% 到 75% 分位
+- 簡單均價：各 ETF 買進均價的平均，每家一票
+- 加權均價：各 ETF 買進均價以買進金額加權
+- 成本區間：各家買進均價的 25% 到 75% 分位
 - 持倉成本：平均成本法，買進增加庫存成本，賣出依當時均價沖銷
 
 限制：
@@ -209,7 +209,7 @@ def _simulate(all_dates, holdings, prices, window_start):
 
 
 def _consensus(trades):
-    """以觀察期間的買進計算各家均價與共識價。"""
+    """以觀察期間的買進計算各家均價與均價。"""
     per_etf = defaultdict(lambda: [0.0, 0])  # etf -> [amount, shares]
     for _, etf_code, shares, price in trades:
         if shares > 0:
@@ -230,7 +230,7 @@ def _consensus(trades):
 
 
 def compute(conn, days=COST_DAYS):
-    """計算觀察期間內所有個股的經理人成本。
+    """計算觀察期間內所有個股的持倉成本。
 
     回傳 (summary, details)，details 以股票代號為鍵，供個股疊圖使用。
     尚無持股資料時回傳 (None, {})。

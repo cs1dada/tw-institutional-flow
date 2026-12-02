@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * 主動式 ETF 每日榜單：今天的錢往哪裡去。
+ * 主動式 ETF 當日進出：當日資金進出。
  *
- * 被買最兇、被賣最重的買方與賣方分開加總，同一檔股票可能同時出現在兩張榜單；
- * 最擁擠是被最多檔 ETF 同時持有的個股。方法見 notes/ETF_STRATEGY.md 第二節。
+ * 加碼排行、減碼排行的買方與賣方分開加總，同一檔股票可能同時出現在兩張榜單；
+ * 持有最集中是被最多檔 ETF 同時持有的個股。方法見 notes/ETF_METHOD.md 第二節。
  */
 import { computed, onMounted, ref, watch } from "vue"
 
@@ -15,15 +15,15 @@ import { YI, formatDate, toYi } from "@/utils/format"
 type Board = "buys" | "sells" | "crowded"
 
 const BOARD_LABELS: Record<Board, string> = {
-    buys: "被買最兇",
-    sells: "被賣最重",
-    crowded: "最擁擠",
+    buys: "加碼排行",
+    sells: "減碼排行",
+    crowded: "持有最集中",
 }
 
 const BOARD_NOTES: Record<Board, string> = {
-    buys: "當日加碼與新進的金額合計，出手家數越多，共識越強",
+    buys: "當日加碼與新進的金額合計，同時加碼的家數越多，方向越一致",
     sells: "當日減碼與出清的金額合計，留意經理人正在撤出的族群",
-    crowded: "被最多檔 ETF 同時持有的個股。共識太強時，反轉的賣壓也可能集中，這是觀察假設",
+    crowded: "被最多檔 ETF 同時持有的個股。持有過度集中時，反轉的賣壓也可能集中，這是觀察假設",
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -127,7 +127,7 @@ function sideTooltip(row: EtfDailySideRow): string {
         : ""
     return `<strong>${row.code} ${row.name ?? ""}</strong><br>`
         + `推估金額　${toYi(row.amount, 2)} 億<br>`
-        + `出手家數　${row.etf_count} 家<br>`
+        + `參與家數　${row.etf_count} 家<br>`
         + `ETF 張數　${lots(Math.abs(row.shares))} 張<br>`
         + opposite
         + `外資　　　${signedLots(row.foreign_lots)} 張<br>`
@@ -180,7 +180,7 @@ onMounted(async () => {
     <section class="view">
         <header class="page-head">
             <div>
-                <h1>主動式 ETF 每日榜單</h1>
+                <h1>主動式 ETF 當日進出</h1>
                 <p class="subtitle">
                     今天的資金去哪了：依主動式 ETF 每日揭露的持股，聚合當日加減碼，金額以當日成交均價 (VWAP) 推估
                 </p>
@@ -223,7 +223,7 @@ onMounted(async () => {
             </div>
         </div>
 
-        <section class="panel" data-nav="每日榜單">
+        <section class="panel" data-nav="當日進出">
             <div class="panel-head">
                 <h2>{{ BOARD_LABELS[board] }}</h2>
                 <p class="panel-note">{{ boardNote }}</p>

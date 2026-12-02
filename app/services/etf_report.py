@@ -1,20 +1,20 @@
-"""主動式 ETF 日報：訊號有多強、誰出手最準。
+"""主動式 ETF 日報：訊號有多強、近期買進績效。
 
-方法整理自 notes/ETF_STRATEGY.md 第三節，統計區共 7 個指標：
+方法整理自 notes/ETF_METHOD.md 第三節，統計區共 7 個指標：
 
-- 被買最兇、被調節最重：各股當日加減碼金額排名
-- 有志一同、集體減碼：同一天被 CONSENSUS_COUNT 家以上加碼或減碼
-- 資金往哪個族群跑：依產業別加總淨買賣
-- 共識升溫或退潮：加碼家數與前一個揭露日比較
+- 加碼排行、減碼排行：各股當日加減碼金額排名
+- 多檔同步加碼、多檔同步減碼：同一天被 CONSENSUS_COUNT 家以上加碼或減碼
+- 產業資金流向：依產業別加總淨買賣
+- 加碼家數變化：加碼家數與前一個揭露日比較
 - 新進與清倉：持股從 0 變有、從有變 0
-- 誰出手最準：近 ACCURACY_DAYS 個揭露日各 ETF 的買進，以金額加權計算至今的報酬
+- 近期買進績效：近 ACCURACY_DAYS 個揭露日各 ETF 的買進，以金額加權計算至今的報酬
 - 訊號分級：金額 × 家數，見 _grade
 
 另外提供申購贖回校正：持股整批同比例變動的部分視為被動買賣，從加減碼中扣除，
 做法見 etf_daily._Context.passive_factor。每份日報同時附上校正前 (raw) 與
 校正後 (adjusted) 兩組數字。
 
-深度解讀不由程式產生，存放在 data/report_notes/YYYYMMDD.md，有檔案才附上。
+盤後解讀不由程式產生，存放在 data/report_notes/YYYYMMDD.md，有檔案才附上。
 
 本機 API 與靜態匯出共用這裡的函式，兩種模式的格式一致。
 """
@@ -26,11 +26,11 @@ from app.services import etf_daily
 NOTES_DIR = config.DATA_DIR / "report_notes"
 # 「金額大」的門檻 (元)，訊號分級用
 BIG_AMOUNT = 3e8
-# 有志一同、集體減碼、廣泛共識的家數門檻
+# 多檔同步加碼、多檔同步減碼、多家大額加碼的家數門檻
 CONSENSUS_COUNT = 3
-# 誰出手最準的觀察期間 (揭露日數)
+# 近期買進績效的觀察期間 (揭露日數)
 ACCURACY_DAYS = 5
-# 誰出手最準的最低買進金額，金額太小的報酬沒有參考價值
+# 近期買進績效的最低買進金額，金額太小的報酬沒有參考價值
 ACCURACY_MIN_AMOUNT = 1e7
 # 各清單保留的筆數
 TOP_LIMIT = 15
@@ -38,11 +38,11 @@ LIST_LIMIT = 20
 MODES = ("adjusted", "raw")
 
 GRADES = {
-    "broad": "廣泛共識",
-    "concentrated": "集中押注",
-    "quiet": "小額共識",
-    "sync_sell": "同步減碼",
-    "heavy_sell": "集中調節",
+    "broad": "多家大額加碼",
+    "concentrated": "少數大額加碼",
+    "quiet": "多家小額加碼",
+    "sync_sell": "多家同步減碼",
+    "heavy_sell": "少數大額減碼",
 }
 # 分級的呈現順序，越前面越值得注意
 GRADE_ORDER = ["sync_sell", "broad", "concentrated", "heavy_sell", "quiet"]
@@ -53,7 +53,7 @@ def _yi(value):
 
 
 def read_note(date):
-    """深度解讀的 Markdown 原文，沒有檔案時回傳 None。"""
+    """盤後解讀的 Markdown 原文，沒有檔案時回傳 None。"""
     path = NOTES_DIR / f"{date}.md"
     if not path.exists():
         return None
@@ -63,7 +63,7 @@ def read_note(date):
 def _grade(buy_count, buy_amount, sell_count, sell_amount):
     """金額 × 家數的訊號分級，沒有明顯訊號時回傳 None。
 
-    賣方共識優先於買方，因為同步減碼的警戒等級高於任何買超。
+    多家同步減碼優先於買方，因為同步減碼的警戒等級高於任何買超。
     """
     if sell_count >= CONSENSUS_COUNT:
         return "sync_sell"
@@ -209,7 +209,7 @@ class _Report:
             )
         industry_rows.sort(key=lambda r: r["net_amt"], reverse=True)
 
-        # 共識升溫或退潮：只比較有前一個揭露日的情況
+        # 加碼家數變化：只比較有前一個揭露日的情況
         warming, cooling = [], []
         if prev_date:
             for stock in set(sides) | set(prev_sides):
@@ -329,7 +329,7 @@ class _Report:
 
 
 def build_dates(conn):
-    """可查詢的日期、各日已公布的 ETF 檔數與是否有深度解讀。"""
+    """可查詢的日期、各日已公布的 ETF 檔數與是否有盤後解讀。"""
     return _Report(conn).dates_payload()
 
 

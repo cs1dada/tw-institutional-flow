@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * 主動式 ETF 日報：訊號有多強、誰出手最準。
+ * 主動式 ETF 日報：訊號分級、同步加減碼與近期買進績效。
  *
  * 統計區的 7 個指標由後端計算，並同時提供申購贖回校正前後兩組數字；
- * 深度解讀是另外撰寫的 Markdown 檔，有檔案的日子才顯示。
- * 方法見 notes/ETF_STRATEGY.md 第三節。
+ * 盤後解讀是另外撰寫的 Markdown 檔，有檔案的日子才顯示。
+ * 方法見 notes/ETF_METHOD.md 第三節。
  */
 import { computed, onMounted, ref, watch } from "vue"
 
@@ -28,6 +28,15 @@ type Mode = "adjusted" | "raw"
 const MODE_LABELS: Record<Mode, string> = {
     adjusted: "扣除申購贖回",
     raw: "原始持股變化",
+}
+
+// 分級名稱在前端定義，不用資料檔內的 grades，舊日期的資料檔也會顯示目前的名稱
+const GRADE_LABELS: Record<EtfReportGrade, string> = {
+    sync_sell: "多家同步減碼",
+    broad: "多家大額加碼",
+    concentrated: "少數大額加碼",
+    heavy_sell: "少數大額減碼",
+    quiet: "多家小額加碼",
 }
 
 const GRADE_NOTES: Record<EtfReportGrade, string> = {
@@ -140,10 +149,10 @@ const signalSummary = computed(() => {
     for (const grade of ["sync_sell", "broad", "concentrated"] as EtfReportGrade[]) {
         const rows = signals.filter((r) => r.grade === grade)
         if (rows.length) {
-            parts.push(`${report.value?.grades[grade]} ${rows.length} 檔 (${joinNames(rows)})`)
+            parts.push(`${GRADE_LABELS[grade]} ${rows.length} 檔 (${joinNames(rows)})`)
         }
     }
-    return parts.length ? parts.join("；") + "。" : "只有小額共識或集中調節，沒有強訊號。"
+    return parts.length ? parts.join("；") + "。" : "只有小額同步加碼或少數大額減碼，沒有強訊號。"
 })
 
 const flowSummary = computed(() => {
@@ -193,7 +202,7 @@ const tempSummary = computed(() => {
     }
     const top = rows[0]
     return `${stockName(top)} 加碼家數 ${top.prev_buy_count}→${top.buy_count}，`
-        + `與 ${formatDate(report.value.prev_date)} 相比${tempTab.value === "warming" ? "升溫最多" : "退潮最多"}。`
+        + `與 ${formatDate(report.value.prev_date)} 相比${tempTab.value === "warming" ? "增加最多" : "減少最多"}。`
 })
 
 const positionSummary = computed(() => {
@@ -227,7 +236,7 @@ function industryTooltip(row: EtfReportIndustryRow): string {
 }
 
 function gradeOf(row: EtfReportStockRow): string {
-    return row.grade ? report.value?.grades[row.grade] ?? "" : ""
+    return row.grade ? GRADE_LABELS[row.grade] : ""
 }
 
 function dateLabel(item: EtfReportDateItem): string {
@@ -273,7 +282,7 @@ onMounted(async () => {
             <div>
                 <h1>主動式 ETF 日報</h1>
                 <p class="subtitle">
-                    訊號有多強、誰出手最準：以金額 × 家數為訊號分級，並扣除申購贖回造成的被動買賣
+                    依買賣金額與同步家數為當日訊號分級，並扣除申購贖回造成的被動買賣
                 </p>
             </div>
             <div class="head-meta">
@@ -332,22 +341,22 @@ onMounted(async () => {
             </div>
         </div>
 
-        <section v-if="report" class="panel" data-nav="深度解讀">
+        <section v-if="report" class="panel" data-nav="盤後解讀">
             <div class="panel-head">
-                <h2>深度解讀</h2>
-                <p class="panel-note">依當日統計撰寫的解讀，著重共識強弱、族群輪動與隔日驗證點</p>
+                <h2>盤後解讀</h2>
+                <p class="panel-note">依當日統計撰寫的解讀，著重資金主軸、族群輪動與明日觀察重點</p>
             </div>
             <!-- eslint-disable-next-line vue/no-v-html -- 內容已在 renderMarkdown 跳脫 -->
             <div v-if="noteHtml" class="note-body" v-html="noteHtml" />
-            <p v-else class="notice">這一天還沒有深度解讀，只提供下方的統計區。</p>
+            <p v-else class="notice">這一天還沒有盤後解讀，只提供下方的統計區。</p>
         </section>
 
         <template v-if="data && report">
             <section class="panel" data-nav="訊號強度">
                 <div class="panel-head">
-                    <h2>訊號強度：金額 × 家數</h2>
+                    <h2>訊號分級：金額與家數</h2>
                     <p class="panel-note">
-                        金額大為單日 {{ bigAmount }} 億以上，家數多為 {{ consensusCount }} 家以上。家數比金額重要，賣方共識比買方共識更值得注意
+                        金額大為單日 {{ bigAmount }} 億以上，家數多為 {{ consensusCount }} 家以上。家數比金額重要，多檔同步減碼比同步加碼更值得注意
                     </p>
                 </div>
                 <p class="summary">{{ signalSummary }}</p>
@@ -365,21 +374,21 @@ onMounted(async () => {
                 </div>
                 <ul class="legend">
                     <li v-for="grade in (['sync_sell', 'broad', 'concentrated', 'heavy_sell', 'quiet'] as EtfReportGrade[])" :key="grade">
-                        <span class="grade" :class="`grade-${grade}`">{{ report.grades[grade] }}</span>
+                        <span class="grade" :class="`grade-${grade}`">{{ GRADE_LABELS[grade] }}</span>
                         {{ GRADE_NOTES[grade] }}
                     </li>
                 </ul>
             </section>
 
-            <section class="panel" data-nav="被買最兇">
+            <section class="panel" data-nav="加碼排行">
                 <div class="panel-head">
-                    <h2>{{ flowTab === "buys" ? "被買最兇" : "被調節最重" }}</h2>
+                    <h2>{{ flowTab === "buys" ? "加碼排行" : "減碼排行" }}</h2>
                     <p class="panel-note">各股當日加碼或減碼金額排名，同一檔可能同時有人買有人賣</p>
                 </div>
                 <div class="controls controls-inline">
                     <div class="tabs" role="tablist">
-                        <button type="button" class="tab" :class="{ 'is-active': flowTab === 'buys' }" @click="flowTab = 'buys'">被買最兇</button>
-                        <button type="button" class="tab" :class="{ 'is-active': flowTab === 'sells' }" @click="flowTab = 'sells'">被調節最重</button>
+                        <button type="button" class="tab" :class="{ 'is-active': flowTab === 'buys' }" @click="flowTab = 'buys'">加碼排行</button>
+                        <button type="button" class="tab" :class="{ 'is-active': flowTab === 'sells' }" @click="flowTab = 'sells'">減碼排行</button>
                     </div>
                 </div>
                 <p class="summary">{{ flowSummary }}</p>
@@ -391,15 +400,15 @@ onMounted(async () => {
                 </div>
             </section>
 
-            <section class="panel" data-nav="有志一同">
+            <section class="panel" data-nav="多檔同步加碼">
                 <div class="panel-head">
-                    <h2>{{ consensusTab === "buys" ? "有志一同" : "集體減碼" }}</h2>
+                    <h2>{{ consensusTab === "buys" ? "多檔同步加碼" : "多檔同步減碼" }}</h2>
                     <p class="panel-note">同一天被 {{ consensusCount }} 家以上加碼 (含新進) 或減碼 (含出清) 的個股</p>
                 </div>
                 <div class="controls controls-inline">
                     <div class="tabs" role="tablist">
-                        <button type="button" class="tab" :class="{ 'is-active': consensusTab === 'buys' }" @click="consensusTab = 'buys'">有志一同</button>
-                        <button type="button" class="tab" :class="{ 'is-active': consensusTab === 'sells' }" @click="consensusTab = 'sells'">集體減碼</button>
+                        <button type="button" class="tab" :class="{ 'is-active': consensusTab === 'buys' }" @click="consensusTab = 'buys'">多檔同步加碼</button>
+                        <button type="button" class="tab" :class="{ 'is-active': consensusTab === 'sells' }" @click="consensusTab = 'sells'">多檔同步減碼</button>
                     </div>
                 </div>
                 <p class="summary">{{ consensusSummary }}</p>
@@ -413,7 +422,7 @@ onMounted(async () => {
 
             <section class="panel" data-nav="族群流向">
                 <div class="panel-head">
-                    <h2>資金往哪個族群跑</h2>
+                    <h2>產業資金流向</h2>
                     <p class="panel-note">依證交所產業別加總主動式 ETF 的淨買賣，尚無散熱、網通等細分類</p>
                 </div>
                 <p class="summary">{{ industrySummary }}</p>
@@ -462,9 +471,9 @@ onMounted(async () => {
                 </div>
             </section>
 
-            <section class="panel" data-nav="共識升溫退潮">
+            <section class="panel" data-nav="加碼家數變化">
                 <div class="panel-head">
-                    <h2>共識{{ tempTab === "warming" ? "升溫" : "退潮" }}</h2>
+                    <h2>加碼家數{{ tempTab === "warming" ? "增加" : "減少" }}</h2>
                     <p class="panel-note">
                         加碼家數與前一個揭露日{{ report.prev_date ? ` (${formatDate(report.prev_date)})` : "" }}比較，
                         變化 2 家以上、或由 0 升到 {{ consensusCount }} 家以上、由 {{ consensusCount }} 家以上降到 0。看變化不看存量
@@ -472,8 +481,8 @@ onMounted(async () => {
                 </div>
                 <div class="controls controls-inline">
                     <div class="tabs" role="tablist">
-                        <button type="button" class="tab" :class="{ 'is-active': tempTab === 'warming' }" @click="tempTab = 'warming'">升溫</button>
-                        <button type="button" class="tab" :class="{ 'is-active': tempTab === 'cooling' }" @click="tempTab = 'cooling'">退潮</button>
+                        <button type="button" class="tab" :class="{ 'is-active': tempTab === 'warming' }" @click="tempTab = 'warming'">增加</button>
+                        <button type="button" class="tab" :class="{ 'is-active': tempTab === 'cooling' }" @click="tempTab = 'cooling'">減少</button>
                     </div>
                 </div>
                 <p class="summary">{{ tempSummary }}</p>
@@ -516,9 +525,9 @@ onMounted(async () => {
                 </div>
             </section>
 
-            <section class="panel" data-nav="誰出手最準">
+            <section class="panel" data-nav="近期買進績效">
                 <div class="panel-head">
-                    <h2>誰出手最準</h2>
+                    <h2>近期買進績效</h2>
                     <p class="panel-note">
                         近 {{ data.accuracy.days }} 個揭露日各 ETF 的買進，以當日 VWAP 為成本、{{ formatDate(report.date) }} 收盤計算的金額加權報酬
                     </p>

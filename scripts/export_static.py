@@ -77,7 +77,7 @@ def check_not_shrinking(target_dates, days, force):
 
 
 def export_etf_cost(conn):
-    """經理人成本：摘要一個檔，個股疊圖各一個檔，點選個股時才下載。
+    """持倉成本：摘要一個檔，個股疊圖各一個檔，點選個股時才下載。
 
     個股檔每次整批重建，避免已不在觀察期間的個股留下過期的檔案。
     """
@@ -95,7 +95,7 @@ def export_etf_cost(conn):
 
 
 def export_etf_daily(conn, days):
-    """ETF 每日榜單：日期清單一個檔，每個揭露日一個檔。
+    """ETF 當日進出：日期清單一個檔，每個揭露日一個檔。
 
     與交易日資料一樣只保留最近 days 天，整批重建以免留下過期的檔案。
     """
