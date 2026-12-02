@@ -9,6 +9,7 @@ import { computed, onMounted, ref, watch } from "vue"
 
 import { loadEtfDaily, loadEtfDailyDates } from "@/api/dataSource"
 import BarChart from "@/components/BarChart.vue"
+import FlowTreemap from "@/components/FlowTreemap.vue"
 import type { EtfDailyCrowdedRow, EtfDailyData, EtfDailyDateItem, EtfDailySideRow } from "@/types"
 import { YI, formatDate, toYi } from "@/utils/format"
 
@@ -134,6 +135,92 @@ function sideTooltip(row: EtfDailySideRow): string {
         + `投信　　　${signedLots(row.trust_lots)} 張`
 }
 
+/* ===== 熱力圖 ===== */
+
+/** 熱力圖的一個區塊：個股當日的淨買賣，amount 為淨額 (正為淨買) */
+interface HeatRow {
+    code: string
+    name: string | null
+    industry: string | null
+    amount: number
+    buy: number
+    sell: number
+    buyCount: number
+    sellCount: number
+}
+
+/*
+ * 由加碼與減碼排行合併出每檔個股的淨額。每一列都帶有同日反方向的金額，
+ * 所以淨額 = 本方向金額 + 反方向金額 (減碼為負數)；兩張排行都出現的個股只算一次
+ */
+const heatRows = computed<HeatRow[]>(() => {
+    if (!daily.value) {
+        return []
+    }
+    const rows = new Map<string, HeatRow>()
+    for (const row of daily.value.buys) {
+        rows.set(row.code, {
+            code: row.code,
+            name: row.name,
+            industry: row.industry,
+            amount: row.amount + row.opposite_amount,
+            buy: row.amount,
+            sell: row.opposite_amount,
+            buyCount: row.etf_count,
+            sellCount: row.opposite_count,
+        })
+    }
+    for (const row of daily.value.sells) {
+        if (rows.has(row.code)) {
+            continue
+        }
+        rows.set(row.code, {
+            code: row.code,
+            name: row.name,
+            industry: row.industry,
+            amount: row.amount + row.opposite_amount,
+            buy: row.opposite_amount,
+            sell: row.amount,
+            buyCount: row.opposite_count,
+            sellCount: row.etf_count,
+        })
+    }
+    return [...rows.values()].filter((row) => row.amount !== 0).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))
+})
+
+const heatNote = computed(() => {
+    const buys = heatRows.value.filter((row) => row.amount > 0).length
+    const sells = heatRows.value.length - buys
+    return `加碼與減碼排行中的個股，依當日淨買賣金額 (加碼減去減碼) 排列：面積代表淨額大小，紅色為淨買 ${buys} 檔、`
+        + `綠色為淨賣 ${sells} 檔。點選區塊可跳到下方排行看明細`
+})
+
+function heatName(row: HeatRow): string {
+    return row.name ?? row.code
+}
+
+function heatLines(row: HeatRow): string[] {
+    return row.amount > 0 ? [`${row.buyCount} 家加碼`] : [`${row.sellCount} 家減碼`]
+}
+
+function heatTooltip(row: HeatRow): string {
+    return `<strong>${row.code} ${row.name ?? ""}</strong>　${row.industry ?? ""}<br>`
+        + `淨買賣　${toYi(row.amount, 2)} 億<br>`
+        + `加碼　　${toYi(row.buy, 2)} 億 (${row.buyCount} 家)<br>`
+        + `減碼　　${toYi(row.sell, 2)} 億 (${row.sellCount} 家)`
+}
+
+/** 點選熱力圖區塊：切到對應的排行並展開該檔的明細 */
+function selectHeat(row: HeatRow) {
+    board.value = row.amount > 0 ? "buys" : "sells"
+    // 切換排行會清掉展開狀態，等 watch 執行完再設定
+    setTimeout(() => {
+        expanded.value = true
+        openCode.value = row.code
+        document.querySelector('section[data-nav="當日進出"]')?.scrollIntoView({ behavior: "smooth", block: "start" })
+    })
+}
+
 function dateLabel(item: EtfDailyDateItem): string {
     const note = item.reported < item.listed ? `（已公布 ${item.reported}/${item.listed} 檔）` : ""
     return formatDate(item.date) + note
@@ -222,6 +309,21 @@ onMounted(async () => {
                 </div>
             </div>
         </div>
+
+        <section v-if="heatRows.length" class="panel" data-nav="熱力圖">
+            <div class="panel-head">
+                <h2>當日淨買賣熱力圖</h2>
+                <p class="panel-note">{{ heatNote }}</p>
+            </div>
+            <FlowTreemap
+                :rows="heatRows"
+                :name-of="heatName"
+                :lines-of="heatLines"
+                :tooltip="heatTooltip"
+                :digits="1"
+                @select="selectHeat"
+            />
+        </section>
 
         <section class="panel" data-nav="當日進出">
             <div class="panel-head">
