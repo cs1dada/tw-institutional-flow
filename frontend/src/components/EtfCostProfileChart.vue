@@ -41,12 +41,13 @@ const option = computed(() => {
     const band = d.consensus?.band ?? null
     const highlightLine = props.highlight ? d.cost_lines[props.highlight] ?? null : null
 
-    // 左右兩張圖要共用同一個價格範圍，價位分組才能對齊左側的刻度
+    // 左右兩張圖要共用同一個價格範圍，價位分組才能對齊左側的刻度。
+    // 範圍一律納入所有 ETF 的成本線，切換顯示哪一檔時刻度與右側分組才不會跟著變動
     const values: number[] = [
         ...d.close.filter(isNum),
         ...d.overall_cost.filter(isNum),
         ...buys.map((t) => t[3]),
-        ...(highlightLine ?? []).filter(isNum),
+        ...Object.values(d.cost_lines).flatMap((line) => line.filter(isNum)),
     ]
     if (band) {
         values.push(band[0], band[1])

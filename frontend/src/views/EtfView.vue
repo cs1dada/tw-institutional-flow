@@ -68,32 +68,18 @@ const costError = ref<string | null>(null)
 
 /*
  * 成本圖有兩種樣式：profile 為損益色帶加買進金額分布，overlay 為各 ETF 成本線加買進紀錄的疊圖。
- * 使用者的選擇記在瀏覽器裡，無痕模式等無法存取時就用預設值
+ * 每次進入頁面一律從 profile 開始，不記住上次的選擇
  */
 type CostChartKind = "profile" | "overlay"
 const COST_CHART_LABELS: Record<CostChartKind, string> = {
     profile: "損益與分布",
     overlay: "成本疊圖",
 }
-const COST_CHART_KEY = "etf-cost-chart"
 
-function readCostChart(): CostChartKind {
-    try {
-        return localStorage.getItem(COST_CHART_KEY) === "overlay" ? "overlay" : "profile"
-    } catch {
-        return "profile"
-    }
-}
-
-const costChart = ref<CostChartKind>(readCostChart())
+const costChart = ref<CostChartKind>("profile")
 
 function setCostChart(kind: CostChartKind) {
     costChart.value = kind
-    try {
-        localStorage.setItem(COST_CHART_KEY, kind)
-    } catch {
-        // 無法寫入時只影響下次開啟的預設值
-    }
 }
 
 const costLatest = computed(() => cost.value?.daily.at(-1) ?? null)
