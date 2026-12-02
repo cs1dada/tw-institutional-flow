@@ -449,13 +449,18 @@ function dateLabel(item: DateItem): string {
                     </template>
                 </div>
                 <!-- 個股摘要緊貼在圖的上方，作為圖表的標題 -->
-                <p class="table-title cost-title">
-                    {{ costCurrent.code }} {{ costCurrent.name ?? "" }}　收盤 {{ fixed(costCurrent.close) }}
-                    　{{ costCurrent.buyers }} 家買進、{{ costCurrent.buy_count }} 筆買進、
-                    合計 {{ lots(costCurrent.buy_shares) }} 張；
-                    簡單均價 {{ fixed(costCurrent.equal) }}，加權均價 {{ fixed(costCurrent.weighted) }}，
-                    成本區間 {{ costCurrent.band ? `${fixed(costCurrent.band[0])} ~ ${fixed(costCurrent.band[1])}` : "--" }}
-                </p>
+                <div class="cost-title">
+                    <span class="cost-stock">{{ costCurrent.code }} {{ costCurrent.name ?? "" }}</span>
+                    <span class="cost-stat">收盤 <b>{{ fixed(costCurrent.close) }}</b></span>
+                    <span class="cost-stat">
+                        買進 <b>{{ costCurrent.buyers }}</b> 家、<b>{{ costCurrent.buy_count }}</b> 筆、<b>{{ lots(costCurrent.buy_shares) }}</b> 張
+                    </span>
+                    <span class="cost-stat">簡單均價 <b>{{ fixed(costCurrent.equal) }}</b></span>
+                    <span class="cost-stat">加權均價 <b>{{ fixed(costCurrent.weighted) }}</b></span>
+                    <span class="cost-stat">
+                        成本區間 <b>{{ costCurrent.band ? `${fixed(costCurrent.band[0])} ~ ${fixed(costCurrent.band[1])}` : "--" }}</b>
+                    </span>
+                </div>
                 <EtfCostProfileChart v-if="costChart === 'profile'" :detail="costDetail" :highlight="costHighlight" />
                 <EtfCostChart v-else :detail="costDetail" :highlight="costHighlight" />
                 <p class="panel-note">
@@ -698,9 +703,28 @@ function dateLabel(item: DateItem): string {
     margin-bottom: 16px;
 }
 
+/* 圖表上方的個股摘要：標籤用次要字色，數字加粗放大，項目之間拉開距離 */
 .cost-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 24px;
+    margin: 4px 0 12px;
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.cost-stock {
     color: var(--text-primary);
-    font-weight: 400;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.cost-stat b {
+    color: var(--text-primary);
+    font-size: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
 }
 
 /* 按鈕上的均價用次要字色，與代號區隔 */
