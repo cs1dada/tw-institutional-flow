@@ -28,7 +28,9 @@ import HoldersView from "@/views/HoldersView.vue"
 export const router = createRouter({
     history: createWebHistory(new URL(document.baseURI).pathname),
     routes: [
-        { path: "/", component: IndustryFlowView },
+        // 首頁為大盤指數；法人資金流向移到 /flow
+        { path: "/", component: IndexChartView },
+        { path: "/flow", component: IndustryFlowView },
         {
             // 主動式 ETF 四個子頁共用一個外框，頂端用分頁列切換
             path: "/etf",
@@ -48,7 +50,8 @@ export const router = createRouter({
         { path: "/intraday", component: IntradayView },
         { path: "/quote", component: QuoteView },
         { path: "/sino", component: SinoQuoteView },
-        { path: "/index", component: IndexChartView },
+        // 舊的大盤指數網址，保留轉址讓既有書籤仍可使用
+        { path: "/index", redirect: "/" },
         { path: "/liquidity", component: LiquidityView },
         { path: "/themes", component: ThemesView },
         { path: "/valuation", component: ValuationView },

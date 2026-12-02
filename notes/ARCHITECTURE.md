@@ -287,9 +287,9 @@ frontend/                    前端 (Vue 3 + TypeScript + Vite)
   src/api/dataSource.ts      依模式決定讀 API 或 JSON
   src/router.ts              history 路由，靠 404.html 讓 GitHub Pages 直接開深層網址
   src/views/                 六個功能頁
-    IndustryFlowView.vue     類股資金流向 (/)
+    IndustryFlowView.vue     法人資金流向 (/flow)
     EtfView.vue              主動式 ETF 與持倉成本 (/etf)
-    IndexChartView.vue       大盤指數 K 線 (/index)
+    IndexChartView.vue       大盤指數 K 線 (首頁 /，舊網址 /index 轉址)
     IntradayView.vue         盤中觀察 (/intraday，僅本機且需開啟)
     QuoteView.vue            富果報價 (/quote，僅本機且需金鑰)
     SinoQuoteView.vue        永豐報價 (/sino，僅本機且需金鑰)

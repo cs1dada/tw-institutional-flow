@@ -34,8 +34,8 @@ interface NavItem {
 }
 
 const ITEMS: NavItem[] = [
-    { to: "/index", label: "大盤指數", desc: "K 線、法人、融資與 VIX" },
-    { to: "/", label: "法人資金流向", desc: "買賣超熱力圖與排行" },
+    { to: "/", label: "大盤指數", desc: "K 線、法人、融資與 VIX" },
+    { to: "/flow", label: "法人資金流向", desc: "買賣超熱力圖與排行" },
     { to: "/etf", label: "主動式 ETF", desc: "持股與資金動向", prefix: true },
     { to: "/holders", label: "籌碼分布", desc: "集保股權分散：大戶與散戶 (每週)" },
     { to: "/valuation", label: "估值趨勢矩陣", desc: "前瞻本益比 × 均線走勢" },
