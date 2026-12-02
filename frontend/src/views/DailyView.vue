@@ -11,7 +11,8 @@ import { loadEtfDaily, loadEtfDailyDates } from "@/api/dataSource"
 import BarChart from "@/components/BarChart.vue"
 import FlowTreemap from "@/components/FlowTreemap.vue"
 import type { EtfDailyCrowdedRow, EtfDailyData, EtfDailyDateItem, EtfDailySideRow } from "@/types"
-import { YI, formatDate, toYi } from "@/utils/format"
+import { YI, formatDate, signedPct, toYi } from "@/utils/format"
+import { changeLegend } from "@/utils/theme"
 
 type Board = "buys" | "sells" | "crowded"
 
@@ -147,6 +148,7 @@ interface HeatRow {
     sell: number
     buyCount: number
     sellCount: number
+    change_pct: number | null
 }
 
 /*
@@ -168,6 +170,7 @@ const heatRows = computed<HeatRow[]>(() => {
             sell: row.opposite_amount,
             buyCount: row.etf_count,
             sellCount: row.opposite_count,
+            change_pct: row.change_pct ?? null,
         })
     }
     for (const row of daily.value.sells) {
@@ -183,17 +186,25 @@ const heatRows = computed<HeatRow[]>(() => {
             sell: row.amount,
             buyCount: row.opposite_count,
             sellCount: row.etf_count,
+            change_pct: row.change_pct ?? null,
         })
     }
     return [...rows.values()].filter((row) => row.amount !== 0).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))
 })
 
+/** 較舊的資料檔沒有漲跌幅，這時區塊改依淨買賣方向上色，圖例也要跟著換 */
+const heatHasChange = computed(() => heatRows.value.some((row) => row.change_pct !== null))
+
 const heatNote = computed(() => {
     const buys = heatRows.value.filter((row) => row.amount > 0).length
     const sells = heatRows.value.length - buys
-    return `加碼與減碼排行中的個股，依當日淨買賣金額 (加碼減去減碼) 排列：面積代表淨額大小，紅色為淨買 ${buys} 檔、`
-        + `綠色為淨賣 ${sells} 檔。點選區塊可跳到下方排行看明細`
+    const color = heatHasChange.value ? "顏色為當日漲跌幅，與法人資金流向相同" : "紅色為淨買、綠色為淨賣"
+    return `加碼與減碼排行中的個股，淨買 ${buys} 檔、淨賣 ${sells} 檔。面積依淨買賣金額分級，同級同面積；`
+        + `${color}。點選區塊可跳到下方排行看明細`
 })
+
+// 色盲模式切換時跟著重算
+const changeSteps = computed(() => changeLegend())
 
 function heatName(row: HeatRow): string {
     return row.name ?? row.code
@@ -205,6 +216,7 @@ function heatLines(row: HeatRow): string[] {
 
 function heatTooltip(row: HeatRow): string {
     return `<strong>${row.code} ${row.name ?? ""}</strong>　${row.industry ?? ""}<br>`
+        + `漲跌幅　${row.change_pct === null ? "--" : signedPct(row.change_pct, 2)}<br>`
         + `淨買賣　${toYi(row.amount, 2)} 億<br>`
         + `加碼　　${toYi(row.buy, 2)} 億 (${row.buyCount} 家)<br>`
         + `減碼　　${toYi(row.sell, 2)} 億 (${row.sellCount} 家)`
@@ -313,7 +325,23 @@ onMounted(async () => {
         <section v-if="heatRows.length" class="panel" data-nav="熱力圖">
             <div class="panel-head">
                 <h2>當日淨買賣熱力圖</h2>
-                <p class="panel-note">{{ heatNote }}</p>
+                <div class="treemap-summary">
+                    <span class="panel-note">{{ heatNote }}</span>
+                    <span v-if="heatHasChange" class="change-legend" aria-label="漲跌幅色階">
+                        <span class="change-legend-end">跌</span>
+                        <span
+                            v-for="step in changeSteps"
+                            :key="step.label"
+                            class="change-legend-step"
+                            :style="{ background: step.color }"
+                        >{{ step.label }}</span>
+                        <span class="change-legend-end">漲</span>
+                    </span>
+                    <span v-else class="flow-legend">
+                        <span class="swatch swatch-buy"></span>淨買
+                        <span class="swatch swatch-sell"></span>淨賣
+                    </span>
+                </div>
             </div>
             <FlowTreemap
                 :rows="heatRows"
@@ -321,6 +349,8 @@ onMounted(async () => {
                 :lines-of="heatLines"
                 :tooltip="heatTooltip"
                 :digits="1"
+                color-by="change"
+                area-by="tier"
                 @select="selectHeat"
             />
         </section>

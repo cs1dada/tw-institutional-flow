@@ -660,6 +660,8 @@ export interface EtfDailySideRow {
     industry: string | null
     close: number | null
     vwap: number | null
+    /** 當日漲跌幅 (%)，較舊的資料檔沒有這個欄位 */
+    change_pct?: number | null
     /** 有進出的 ETF 檔數 */
     etf_count: number
     /** 其中新進 (或出清) 的檔數 */

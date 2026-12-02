@@ -59,6 +59,13 @@ def _inst_flows(conn, date):
     }
 
 
+def _change_pct(close, prev_close):
+    """當日漲跌幅 (%)，缺當日或前一日收盤時為 None。算法與法人資金流向一致。"""
+    if not close or not prev_close:
+        return None
+    return round((close / prev_close - 1) * 100, 2)
+
+
 def _lots(shares):
     return None if shares is None else round(shares / SHARES_PER_LOT)
 
@@ -212,17 +219,21 @@ class _Context:
         trades, _ = self.trades(date)
 
         flows = _inst_flows(self.conn, date)
+        prev_date = self.prev_trade.get(date)
 
         def side_row(stock, rows, opposite):
             name, industry = self._stock_name(stock)
             foreign, trust = flows.get(stock, (None, None))
             price = self.prices.get((stock, date))
+            prev_price = self.prices.get((stock, prev_date)) if prev_date else None
             return {
                 "code": stock,
                 "name": name,
                 "industry": industry,
                 "close": _round(price[1]) if price else None,
                 "vwap": _round(price[0]) if price else None,
+                # 熱力圖依漲跌幅上色用
+                "change_pct": _change_pct(price[1] if price else None, prev_price[1] if prev_price else None),
                 "etf_count": len(rows),
                 # 買方只會有新進與加碼，賣方只會有出清與減碼，兩者合併計算即可
                 "new_count": sum(1 for r in rows if r[3] in ("new", "removed")),
