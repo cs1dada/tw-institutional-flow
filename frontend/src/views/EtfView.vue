@@ -135,6 +135,11 @@ function fixed(value: number | null | undefined, digits = 2): string {
     return value === null || value === undefined ? "--" : value.toFixed(digits)
 }
 
+/** 按鈕上的精簡價格：100 元以上取整數，以下保留兩位小數，讓一列放得下 */
+function shortPrice(value: number): string {
+    return value >= 100 ? value.toFixed(0) : value.toFixed(2)
+}
+
 function lots(shares: number): string {
     return Math.round(shares / 1000).toLocaleString()
 }
@@ -417,8 +422,7 @@ function dateLabel(item: DateItem): string {
                 </p>
                 <!-- 圖表樣式切換與 ETF 選擇放在同一列，省下一列的高度 -->
                 <div class="controls controls-inline">
-                    <span class="control-label">圖表樣式</span>
-                    <div class="tabs">
+                    <div class="tabs cost-chart-tabs" title="圖表樣式" aria-label="圖表樣式" role="group">
                         <button
                             v-for="(label, key) in COST_CHART_LABELS"
                             :key="key"
@@ -445,12 +449,12 @@ function dateLabel(item: DateItem): string {
                             v-for="[code, avg] in costFeatured"
                             :key="code"
                             type="button"
-                            class="chip"
+                            class="chip chip-tight"
                             :class="{ 'is-active': costHighlight === code }"
                             :title="`${code} ${etfName(code)} 均價 ${fixed(avg)}`"
                             @click="costHighlight = code"
                         >
-                            {{ code }} <span class="chip-sub">{{ fixed(avg) }}</span>
+                            {{ code }} <span class="chip-sub">均價 {{ shortPrice(avg) }}</span>
                         </button>
                         <select
                             v-if="costOthers.length"
@@ -469,10 +473,10 @@ function dateLabel(item: DateItem): string {
                 <EtfCostChart v-else :detail="costDetail" :highlight="costHighlight" />
                 <p class="panel-note">
                     <template v-if="costChart === 'profile'">
-                        紅色色帶代表股價高於合計持倉均價 (帳上獲利)，綠色代表低於成本。右側為觀察期間的買進金額依價位分組，橘色為成本區間 (各家買進均價的 25% 到 75% 分位)；點選上方 ETF (數字為該檔均價) 或從下拉選單選擇，可加上該檔的成本線。
+                        紅色色帶代表股價高於合計持倉均價 (帳上獲利)，綠色代表低於成本。右側為觀察期間的買進金額依價位分組，橘色為成本區間 (各家買進均價的 25% 到 75% 分位)；點選上方 ETF 或從下拉選單選擇，可加上該檔的成本線。
                     </template>
                     <template v-else>
-                        灰色細線為各 ETF 的持倉成本，點選上方 ETF (數字為該檔均價) 或從下拉選單選擇可單獨上色；圓點為買進紀錄，大小代表金額；橘色底色為成本區間 (各家買進均價的 25% 到 75% 分位)。
+                        灰色細線為各 ETF 的持倉成本，點選上方 ETF 或從下拉選單選擇可單獨上色；圓點為買進紀錄，大小代表金額；橘色底色為成本區間 (各家買進均價的 25% 到 75% 分位)。
                     </template>
                     <template v-if="costDetail.events.length">
                         垂直虛線標示偵測到的分割或股票股利，之前的股價與成本已依倍率還原。
@@ -723,7 +727,18 @@ function dateLabel(item: DateItem): string {
 
 /* 下拉選單固定寬度，與按鈕排在同一列；展開後的選項仍顯示完整名稱 */
 .cost-other {
-    width: 150px;
+    width: 130px;
+}
+
+/* 圖表樣式切換縮小內距，同樣是為了與 ETF 按鈕排在同一列 */
+.cost-chart-tabs .tab {
+    padding: 4px 10px;
+}
+
+/* 持倉成本的 ETF 按鈕縮小內距，與圖表樣式、下拉選單排在同一列 */
+.chip-tight {
+    padding: 4px 9px;
+    font-size: 12px;
 }
 
 /* 收在下拉選單裡的 ETF 被選取時，外框加深，與按鈕的選取狀態一致 */
