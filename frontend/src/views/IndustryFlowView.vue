@@ -660,7 +660,8 @@ function dateLabel(item: DateItem): string {
             </div>
         </section>
 
-        <section class="panel" data-nav="連續買賣超">
+        <!-- 下鑽到單一類股的個股熱力圖時，跨類股的區塊與當下內容無關，先隱藏 -->
+        <section v-if="!drill" class="panel" data-nav="連續買賣超">
             <div class="panel-head">
                 <h2>連續買賣超{{ unitLabel }}</h2>
                 <p class="panel-note">
@@ -694,7 +695,7 @@ function dateLabel(item: DateItem): string {
             </div>
         </section>
 
-        <section class="panel" data-nav="個股買賣超排行">
+        <section v-if="!drill" class="panel" data-nav="個股買賣超排行">
             <div class="panel-head">
                 <h2>個股買賣超排行</h2>
                 <p class="panel-note">當日買超與賣超金額前 20 名（不含 ETF）</p>
