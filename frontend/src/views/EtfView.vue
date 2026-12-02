@@ -399,13 +399,6 @@ function dateLabel(item: DateItem): string {
             </div>
 
             <template v-if="costDetail && costCurrent">
-                <p class="table-title cost-title">
-                    {{ costCurrent.code }} {{ costCurrent.name ?? "" }}　收盤 {{ fixed(costCurrent.close) }}
-                    　{{ costCurrent.buyers }} 家買進、{{ costCurrent.buy_count }} 筆買進、
-                    合計 {{ lots(costCurrent.buy_shares) }} 張；
-                    簡單均價 {{ fixed(costCurrent.equal) }}，加權均價 {{ fixed(costCurrent.weighted) }}，
-                    成本區間 {{ costCurrent.band ? `${fixed(costCurrent.band[0])} ~ ${fixed(costCurrent.band[1])}` : "--" }}
-                </p>
                 <!-- 圖表樣式切換與 ETF 選擇放在同一列，省下一列的高度 -->
                 <div class="controls controls-inline">
                     <div class="tabs cost-chart-tabs" title="圖表樣式" aria-label="圖表樣式" role="group">
@@ -455,6 +448,14 @@ function dateLabel(item: DateItem): string {
                         </select>
                     </template>
                 </div>
+                <!-- 個股摘要緊貼在圖的上方，作為圖表的標題 -->
+                <p class="table-title cost-title">
+                    {{ costCurrent.code }} {{ costCurrent.name ?? "" }}　收盤 {{ fixed(costCurrent.close) }}
+                    　{{ costCurrent.buyers }} 家買進、{{ costCurrent.buy_count }} 筆買進、
+                    合計 {{ lots(costCurrent.buy_shares) }} 張；
+                    簡單均價 {{ fixed(costCurrent.equal) }}，加權均價 {{ fixed(costCurrent.weighted) }}，
+                    成本區間 {{ costCurrent.band ? `${fixed(costCurrent.band[0])} ~ ${fixed(costCurrent.band[1])}` : "--" }}
+                </p>
                 <EtfCostProfileChart v-if="costChart === 'profile'" :detail="costDetail" :highlight="costHighlight" />
                 <EtfCostChart v-else :detail="costDetail" :highlight="costHighlight" />
                 <p class="panel-note">
